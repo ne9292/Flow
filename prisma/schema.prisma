@@ -1,0 +1,60 @@
+datasource db {
+  provider = "postgresql" // מגדיר שאנחנו עובדים עם מסד נתונים מסוג PostgreSQL
+  url      = env("DATABASE_URL") // הכתובת להתחברות נלקחת ממשתנה סביבה (למען אבטחה)
+}
+
+generator client {
+  provider = "prisma-client-js" // יוצר עבורנו את ה-Client של Node.js כדי שנוכל לכתוב שאילתות בקוד
+}
+
+//הגדרת ה enum
+
+enum GameStatus {
+  Waiting // המשחק מחכה לשחקנים 
+  Live    // המשחק התחיל 
+  Finished // המשחק הסתיים
+}
+
+enum PlayerRole {
+  Admin  // מנהל המשחק
+  Player // שחקן רגיל 
+}
+//מבנה הטבלאות והקשרים ביניהם
+
+//user
+model User {
+  id        Int      @id @default(autoincrement()) // מזהה ייחודי שרץ אוטומטית 
+  email     String   @unique // אימייל ייחודי לכל משתמש
+  name      String?  // שם המשתמש 
+  
+  // קשר לטבלת המשתתפים: משתמש אחד יכול להופיע בהרבה משחקים
+  games     GameParticipant[] 
+}
+
+//game
+model Game {
+  id        Int          @id @default(autoincrement()) // מזהה ייחודי למשחק 
+  status    GameStatus   @default(Waiting) // סטטוס המשחק, ברירת המחדל היא "Waiting" 
+  createdAt DateTime     @default(now())   // תאריך יצירה אוטומטי
+  
+  // קשר לטבלת המשתתפים: משחק אחד מכיל הרבה משתתפים
+  participants GameParticipant[] 
+}
+
+//GameParticipant
+model GameParticipant {
+  id        Int        @id @default(autoincrement())
+  score     Int        @default(0) // ניקוד השחקן במשחק הספציפי הזה 
+  role      PlayerRole @default(Player) // תפקיד השחקן (למשל "Player") 
+
+  // הקשר למשתמש
+  userId    Int
+  user      User       @relation(fields: [userId], references: [id])
+
+  // הקשר למשחק
+  gameId    Int
+  game      Game       @relation(fields: [gameId], references: [id])
+
+  // הגדרה שמונעת ממשתמש להירשם לאותו משחק פעמיים (אילוץ ייחודיות) 
+  @@unique([userId, gameId]) 
+}

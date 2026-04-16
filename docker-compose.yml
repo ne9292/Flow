@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: game_db
+
+  app:
+    build: .
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: "postgresql://postgres:password@db:5432/game_db"
+    # שים לב לשורה 20-21 כאן למטה:
+    command: >
+      sh -c "npx prisma db push && node main.js"
